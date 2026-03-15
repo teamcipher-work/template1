@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Kitty Birthday Adventure ✦ premium</title>
+  <!-- Handwritten fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Quicksand:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    /* === POLISHED STYLE === */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #fce4f0;
+      display: flex; justify-content: center; align-items: center;
+      min-height: 100vh; font-family: 'Quicksand', sans-serif;
+    }
+    .phone-frame {
+      max-width: 420px; width: 100%; height: 90vh; max-height: 750px;
+      background: rgba(255, 240, 250, 0.8); backdrop-filter: blur(10px);
+      border-radius: 40px; box-shadow: 0 20px 40px rgba(255,150,200,0.4);
+      padding: 20px 16px; margin: 16px; position: relative; overflow: hidden;
+    }
+    /* canvases (confetti + hearts) */
+    #confetti-canvas, #hearts-canvas {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 20;
+    }
+    #hearts-canvas { z-index: 5; opacity: 0.6; }
+
+    /* stages with cinematic transition */
+    .stage {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      display: flex; flex-direction: column; padding: 20px 16px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.6s cubic-bezier(0.2, 0.9, 0.3, 1), transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1);
+      transform: scale(0.95) translateY(-10px);
+      overflow-y: auto; z-index: 1;
+    }
+    .stage.active { opacity: 1; pointer-events: auto; transform: scale(1) translateY(0); }
+
+    .content { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+    h2 {
+      font-family: 'Gochi Hand', cursive; font-size: 2.2rem; color: #ac5f8b;
+      text-shadow: 2px 2px 0 #ffd9f0; margin: 0 0 8px; text-align: center;
+    }
+
+    /* buttons with polish */
+    .btn {
+      background: #ffe2f0; border: 3px solid #ffb3d1; padding: 12px 28px;
+      font-size: 1.4rem; border-radius: 60px; font-family: 'Gochi Hand', cursive;
+      color: #7f3e5b; box-shadow: 0 5px 0 #e6a0c0; cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.2s, scale 0.2s;
+      touch-action: manipulation; min-width: 120px; min-height: 52px; line-height: 1.2;
+    }
+    .btn:active { transform: translateY(5px); box-shadow: none; }
+    @media (hover: hover) { .btn:hover { transform: scale(1.02); } }
+    .btn:disabled { opacity: 0.4; pointer-events: none; }
+    .primary-btn { background: #ffcce6; border-color: #ff80b0; font-size: 1.6rem; padding: 16px 32px; }
+    .skip-btn { background: #f0f0f0; border-color: #ccc; color: #666; box-shadow: 0 5px 0 #aaa; font-size: 1.2rem; padding: 8px 20px; min-width: auto; }
+    .small-btn { padding: 8px 16px; font-size: 1.2rem; min-width: 80px; }
+    .restart-btn { background: #ffd0e0; border-color: #ff80a0; font-size: 1.4rem; }
+    .nav-buttons { display: flex; justify-content: space-between; width: 100%; margin-top: 20px; flex-shrink: 0; gap: 10px; }
+
+    /* stage 1 */
+    .gift-stack { width: 200px; animation: wobble 2s infinite ease-in-out; filter: drop-shadow(0 10px 10px #ffa5c3); margin: 20px 0; }
+    @keyframes wobble { 0%,100%{transform:rotate(0deg)} 25%{transform:rotate(8deg)} 75%{transform:rotate(-8deg)} }
+    .message { font-size: 2rem; font-family: 'Gochi Hand', cursive; color: #7f4b5e; margin:20px 0; text-align: center; }
+
+    /* stage 2 */
+    .kitty { width: 150px; animation: float 3s infinite ease-in-out; }
+    @keyframes float { 0%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+    .speech-bubble { background: white; border-radius: 40px 40px 40px 10px; padding:20px; font-size:1.8rem; font-family:'Gochi Hand',cursive; box-shadow:0 8px 0 #ffcee6; margin:16px 0; text-align:center; }
+
+    /* stage 3 game */
+    .game-header { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 8px; }
+    .progress-badge { background: #ffe2f0; padding: 8px 16px; border-radius: 40px; font-family: 'Gochi Hand', cursive; font-size: 1.4rem; color: #ac5f8b; border: 2px solid #ffb3d1; }
+    .card-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; margin: 16px 0;
+      perspective: 1000px;
+    }
+    .card {
+      aspect-ratio: 1 / 1; background: #ffe5f1; border-radius: 20px; box-shadow: 0 5px 0 #d496b8;
+      display: flex; align-items: center; justify-content: center; font-size: 2.5rem; cursor: pointer;
+      transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.2s, border 0.2s, scale 0.2s;
+      transform-style: preserve-3d; position: relative;
+    }
+    @media (hover: hover) { .card:hover:not(.flipped):not(.matched) { transform: scale(1.02); } }
+    .card.flipped { transform: rotateY(180deg); box-shadow: 0 2px 0 #d496b8; }
+    .card.matched .front { border: 5px solid gold; box-shadow: 0 0 15px gold; animation: matchPop 0.3s ease; }
+    @keyframes matchPop { 0%{transform:scale(1)} 50%{transform:scale(1.05)} }
+    .card .front, .card .back {
+      backface-visibility: hidden; position: absolute; width: 100%; height: 100%; border-radius: 20px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .card .back { background: #ffd9ec; transform: rotateY(0deg); font-size: 3rem; }
+    .card .front { background: white; transform: rotateY(180deg); overflow: hidden; }
+    .card img { width: 100%; height: 100%; object-fit: cover; border-radius: 20px; }
+    .placeholder { background: #fff0f7; border: 3px dashed #ffa5c3; color: #b86b92; font-size: 1rem; display: flex; align-items: center; justify-content: center; width:100%; height:100%; border-radius:20px; }
+    .bomb-message { font-size: 1.8rem; color: #b3446b; min-height: 3rem; font-family: 'Gochi Hand',cursive; text-align:center; margin:10px 0; }
+    .shake { animation: shake 0.4s ease-in-out; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+    .bomb-flash { animation: flashRed 0.3s; }
+    @keyframes flashRed { 0%{background-color:rgba(255,0,0,0.5)} 100%{background-color:transparent} }
+
+    /* stage 4 story (stagger + clean layout) */
+    .story-container {
+      width:100%; display:flex; flex-direction:column; gap:30px;
+      margin:16px 0 30px; /* extra bottom margin for closing message */
+      flex:1;
+    }
+    .story-item {
+      display: flex; align-items: center; gap: 16px; background: rgba(255, 250, 240, 0.7);
+      padding: 16px; border-radius: 30px; backdrop-filter: blur(4px);
+      opacity: 0; animation: fadeInUp 0.5s ease forwards;
+    }
+    .story-item.reverse { flex-direction: row-reverse; }
+    .story-item img { width: 120px; height: 120px; object-fit: cover; border-radius: 30px; border: 4px solid #ffc1d6; }
+    .story-caption { flex:1; font-size:1.4rem; font-family:'Gochi Hand',cursive; color:#4e3242; }
+    @keyframes fadeInUp { from{opacity:0; transform:translateY(20px)} to{opacity:1; transform:translateY(0)} }
+    /* closing message */
+    .story-closing {
+      text-align: center;
+      font-family: 'Gochi Hand', cursive;
+      font-size: 1.5rem;
+      color: #ac5f8b;
+      margin: 10px 0 20px;
+      opacity: 0.8;
+    }
+    /* decorative elements – now placed in top corners */
+    .deco {
+      position: absolute;
+      width: 50px;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+    .cupcake { top: 10px; right: 10px; }
+    .heart-balloon { top: 80px; left: 10px; width: 60px; }
+
+    /* stage5 letter */
+    .letter-paper {
+      background-size: cover; background-position: center; padding: 24px; border-radius: 40px 10px 40px 10px;
+      box-shadow: 0 8px 0 #ffe0b5; min-height: 220px; font-size: 1.6rem; font-family: 'Gochi Hand',cursive;
+      color: #432c39; margin:16px 0; width:100%; background-color: #fffcf0; background-blend-mode: overlay; flex:1;
+    }
+    .typewriter { white-space: pre-wrap; word-break: break-word; background: rgba(255,252,240,0.8); padding:10px; border-radius:20px; border-right:3px solid #ac5f8b; min-height:150px; cursor: pointer; }
+    .typewriter.typing { animation: blinkCursor 0.8s infinite; }
+    @keyframes blinkCursor { 0%,100%{border-color:transparent} 50%{border-color:#ac5f8b} }
+    .letter-nav { display:flex; justify-content:center; gap:30px; margin:16px 0; align-items:center; }
+
+    /* stage6 cake */
+    .cake-container { position: relative; width: 260px; margin: 20px auto; flex-shrink:0; }
+    .cake-img { width:100%; display:block; }
+    .candles { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); display: flex; gap: 25px; }
+    .candle { width: 40px; cursor: pointer; transition: opacity 0.2s, filter 0.2s, transform 0.1s; animation: flicker 0.2s infinite alternate ease-in-out; }
+    @keyframes flicker { 0%{transform:scale(1)} 100%{transform:scale(1.05)} }
+    .candle[data-blown="true"] { opacity: 0.3; filter: grayscale(1); animation: none; cursor: default; }
+    .candle:active { transform: scale(1.2); }
+    .candle-message { font-size: 1.8rem; color: #b85986; min-height: 2.5rem; text-align: center; font-family: 'Gochi Hand',cursive; }
+    .hint { font-size:1.3rem; color:#b85986; font-family:'Gochi Hand',cursive; text-align:center; }
+
+    /* stage7 celebration */
+    #stage7 { justify-content: center; align-items: center; text-align: center; }
+    .balloons img { width:100%; max-width:300px; animation: floatBalloons 3s infinite alternate ease-in-out; margin:20px 0; }
+    .heart-float { position: absolute; width:60px; right:20px; top:100px; animation:float 4s infinite ease-in-out; }
+    @keyframes floatBalloons { from{transform:translateY(0)} to{transform:translateY(-25px)} }
+    .glow { font-size:3.5rem; font-family:'Gochi Hand',cursive; color:#ffedf5; text-shadow:0 0 15px #ff9acb,0 0 30px #ff6db0; margin:30px 0; text-align:center; }
+    .final-message { font-size:2.2rem; background:#ffb8d2aa; padding:16px; border-radius:60px; backdrop-filter:blur(4px); color:white; margin-top:20px; }
+
+    /* music toggle */
+    .music-toggle {
+      position: absolute; bottom: 15px; right: 20px; z-index: 30; background: #ffe9f4;
+      border: 2px solid #ffa5c3; border-radius: 50%; width: 48px; height: 48px;
+      display: flex; align-items: center; justify-content: center; font-size: 2rem;
+      box-shadow: 0 4px 0 #d496b8; cursor: pointer; transition: 0.1s ease;
+      user-select: none; line-height: 1;
+    }
+    .music-toggle:active { transform: translateY(4px); box-shadow: none; }
+
+    /* floating hearts (CSS extras) – canvas also provides hearts */
+    .floating-hearts::before, .floating-hearts::after { content: "❤️"; position: absolute; font-size:2rem; opacity:0.2; animation:float 6s infinite; pointer-events:none; z-index:5; }
+    .floating-hearts::before { top:10%; left:5%; } .floating-hearts::after { bottom:10%; right:5%; animation-delay:2s; }
+
+    .skip-wrapper { display:flex; justify-content:center; margin:10px 0; width:100%; }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <canvas id="confetti-canvas"></canvas>
+    <canvas id="hearts-canvas"></canvas>
+
+    <div class="music-toggle" id="musicToggle" aria-label="toggle music">🔊</div>
+    <audio id="bgMusic" loop preload="auto">
+      <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Stage 1 -->
+    <section class="stage active" id="stage1">
+      <div class="content">
+        <img src="assets/decor/gift-stack.png" alt="Gift stack" class="gift-stack">
+        <p class="message">A little birthday surprise is waiting for you</p>
+        <button class="btn primary-btn" id="openGiftBtn">Open the surprise 🎁</button>
+      </div>
+      <div class="nav-buttons"><button class="btn prev-btn" disabled>← Previous</button></div>
+    </section>
+
+    <!-- Stage 2 -->
+    <section class="stage" id="stage2">
+      <div class="content">
+        <img src="assets/decor/kitty.png" alt="Kitty" class="kitty">
+        <div class="speech-bubble">I collected some memories for your birthday!</div>
+        <button class="btn primary-btn" data-next="3">Start the memory game →</button>
+      </div>
+      <div class="nav-buttons"><button class="btn prev-btn" data-prev="1">← Previous</button></div>
+    </section>
+
+    <!-- Stage 3 – Memory Game (enhanced) -->
+    <section class="stage" id="stage3">
+      <h2>🧸 Memory Match</h2>
+      <div class="game-header">
+        <span class="progress-badge" id="gameProgress">Matched 0/4</span>
+        <span class="progress-badge">💣 watch out</span>
+      </div>
+      <div class="card-grid" id="gameGrid"></div>
+      <div id="bombMessage" class="bomb-message"></div>
+      <div class="skip-wrapper"><button class="btn skip-btn" data-next="4">Skip game →</button></div>
+      <div class="nav-buttons">
+        <button class="btn prev-btn" data-prev="2">← Previous</button>
+        <button class="btn next-btn" id="gameNextBtn" data-next="4" style="display: none;">Continue →</button>
+      </div>
+    </section>
+
+    <!-- Stage 4 – Story (clean layout + closing message) -->
+    <section class="stage" id="stage4">
+      <h2>📖 Memory Story</h2>
+      <div class="story-container" id="storyContainer"></div>
+      <div class="story-closing">✨ More memories await in your letter... ✨</div>
+      <img src="assets/decor/cupcake.png" class="deco cupcake" alt="cupcake">
+      <img src="assets/decor/heart-balloon.png" class="deco heart-balloon" alt="heart balloon">
+      <div class="nav-buttons"><button class="btn prev-btn" data-prev="3">← Previous</button><button class="btn next-btn" data-next="5">Next →</button></div>
+    </section>
+
+    <!-- Stage 5 – Letter (typewriter) -->
+    <section class="stage" id="stage5">
+      <h2>💌 Secret Letter</h2>
+      <div class="letter-paper" style="background-image: url('assets/decor/open-book.png');">
+        <div class="typewriter" id="typewriter" tabindex="0" role="button">Click to skip</div>
+      </div>
+      <div class="letter-nav">
+        <button class="btn small-btn" id="prevPara">← Prev</button>
+        <span id="paraCounter">1/5</span>
+        <button class="btn small-btn" id="nextPara">Next →</button>
+      </div>
+      <div class="nav-buttons"><button class="btn prev-btn" data-prev="4">← Previous</button><button class="btn next-btn" data-next="6">Next →</button></div>
+    </section>
+
+    <!-- Stage 6 – Cake -->
+    <section class="stage" id="stage6">
+      <h2>🎂 Birthday Cake</h2>
+      <div class="cake-container">
+        <img src="assets/decor/cake.png" alt="Cake" class="cake-img">
+        <div class="candles" id="candles">
+          <img src="assets/decor/candle.png" class="candle" data-blown="false" alt="candle">
+          <img src="assets/decor/candle.png" class="candle" data-blown="false" alt="candle">
+          <img src="assets/decor/candle.png" class="candle" data-blown="false" alt="candle">
+        </div>
+      </div>
+      <p class="hint">Tap candles to blow them out!</p>
+      <div id="candleMessage" class="candle-message"></div>
+      <div class="nav-buttons"><button class="btn prev-btn" data-prev="5">← Previous</button><button class="btn next-btn" id="cakeNextBtn" data-next="7" style="display: none;">Celebrate 🎉</button></div>
+    </section>
+
+    <!-- Stage 7 – Celebration -->
+    <section class="stage" id="stage7">
+      <div class="balloons"><img src="assets/decor/balloons.png" alt="Balloons"></div>
+      <img src="assets/decor/kitty.png" class="kitty" alt="Kitty">
+      <img src="assets/decor/heart-balloon.png" class="heart-float" alt="heart balloon">
+      <h1 class="glow">HAPPY BIRTHDAY ❤️</h1>
+      <p class="final-message">You are loved more than you know.</p>
+      <div class="nav-buttons">
+        <button class="btn prev-btn" data-prev="6">← Previous</button>
+        <button class="btn restart-btn" id="restartBtn">Restart Experience 🔄</button>
+      </div>
+    </section>
+
+    <div class="floating-hearts"></div>
+  </div>
+
+  <script>
+    (function() {
+      // ========== GLOBAL STATE ==========
+      let currentStage = 1;
+      const stages = document.querySelectorAll('.stage');
+      let typingTimeout = null;
+      let confettiFrame = null, heartsFrame = null;
+      let confettiRunning = false, heartsRunning = false;
+      let bombTimer = null;
+
+      const gameGrid = document.getElementById('gameGrid');
+      const bombMessageDiv = document.getElementById('bombMessage');
+      const gameNextBtn = document.getElementById('gameNextBtn');
+      const storyContainer = document.getElementById('storyContainer');
+      const typewriterEl = document.getElementById('typewriter');
+      const prevParaBtn = document.getElementById('prevPara');
+      const nextParaBtn = document.getElementById('nextPara');
+      const paraCounter = document.getElementById('paraCounter');
+      const candles = document.querySelectorAll('.candle');
+      const cakeNextBtn = document.getElementById('cakeNextBtn');
+      const candleMessageDiv = document.getElementById('candleMessage');
+      const restartBtn = document.getElementById('restartBtn');
+      const confettiCanvas = document.getElementById('confetti-canvas');
+      const heartsCanvas = document.getElementById('hearts-canvas');
+      const musicToggle = document.getElementById('musicToggle');
+      const bgMusic = document.getElementById('bgMusic');
+      const gameProgressSpan = document.getElementById('gameProgress');
+
+      // Data
+      let storyCaptions = [];
+      let letterParagraphs = [];
+      let currentPara = 0;
+
+      // Game state
+      let gameCards = [];
+      let flippedCards = [];
+      let lockBoard = false;
+      let matchedPairs = 0;
+      const totalPairs = 4;
+
+      // Cake state
+      let blownCount = 0;
+
+      // Music
+      let musicPlaying = false;
+      bgMusic.volume = 0.3;
+
+      // ========== CONFETTI (auto‑stop after burst) ==========
+      const confetti = {
+        ctx: null, particles: [], width: 0, height: 0, max: 150,
+        init() { this.ctx = confettiCanvas.getContext('2d'); this.resize(); window.addEventListener('resize', () => this.resize()); },
+        resize() { this.width = confettiCanvas.parentElement.offsetWidth; this.height = confettiCanvas.parentElement.offsetHeight; confettiCanvas.width = this.width; confettiCanvas.height = this.height; },
+        createParticle(x, y) { return { x: x || Math.random() * this.width, y: y || Math.random() * this.height * 0.2, size: Math.random() * 8 + 3, speedY: Math.random() * 3 + 2, color: `hsl(${Math.random() * 360}, 80%, 70%)` }; },
+        burst(count = 20, xRatio = 0.5, yRatio = 0.5, autoStopMs = 3000) {
+          count = Math.min(count, this.max - this.particles.length);
+          for (let i = 0; i < count; i++) this.particles.push(this.createParticle(xRatio * this.width, yRatio * this.height));
+          if (!confettiRunning) this.start();
+          if (autoStopMs > 0) setTimeout(() => { if (!confettiRunning) return; this.stop(); }, autoStopMs);
+        },
+        start() { if (confettiRunning) return; confettiRunning = true; this.loop(); },
+        stop() { confettiRunning = false; if (confettiFrame) { cancelAnimationFrame(confettiFrame); confettiFrame = null; } this.particles = []; if (this.ctx) this.ctx.clearRect(0, 0, this.width, this.height); },
+        loop() { if (!confettiRunning) return; this.ctx.clearRect(0, 0, this.width, this.height); for (let p of this.particles) { this.ctx.fillStyle = p.color; this.ctx.fillRect(p.x, p.y, p.size, p.size * 0.6); p.y += p.speedY; if (p.y > this.height) { p.y = -10; p.x = Math.random() * this.width; } } confettiFrame = requestAnimationFrame(() => this.loop()); }
+      };
+
+      // ========== HEART PARTICLES ==========
+      const hearts = {
+        ctx: null, particles: [], width: 0, height: 0, active: false,
+        init() { this.ctx = heartsCanvas.getContext('2d'); this.resize(); window.addEventListener('resize', () => this.resize()); },
+        resize() { this.width = heartsCanvas.parentElement.offsetWidth; this.height = heartsCanvas.parentElement.offsetHeight; heartsCanvas.width = this.width; heartsCanvas.height = this.height; },
+        createHeart() { return { x: Math.random() * this.width, y: Math.random() * this.height, size: Math.random() * 16 + 8, speedY: Math.random() * 0.8 + 0.4, opacity: Math.random() * 0.4 + 0.2 }; },
+        start() { if (this.active) return; this.active = true; if (!heartsRunning) this.loop(); },
+        stop() { this.active = false; if (heartsFrame) { cancelAnimationFrame(heartsFrame); heartsFrame = null; this.ctx.clearRect(0,0,this.width,this.height); } },
+        loop() { if (!this.active) { heartsRunning = false; return; } this.ctx.clearRect(0, 0, this.width, this.height); if (this.particles.length < 30) this.particles.push(this.createHeart()); for (let i = this.particles.length-1; i>=0; i--) { let p = this.particles[i]; this.ctx.font = `${p.size}px 'Segoe UI', 'Arial', sans-serif`; this.ctx.fillStyle = `rgba(255, 120, 180, ${p.opacity})`; this.ctx.fillText('❤️', p.x, p.y); p.y -= p.speedY; if (p.y + p.size < 0) { this.particles.splice(i,1); } } heartsFrame = requestAnimationFrame(() => this.loop()); }
+      };
+
+      // ========== NAVIGATION ==========
+      function goToStage(stageId) {
+        if (typingTimeout) clearTimeout(typingTimeout);
+        if (bombTimer) clearTimeout(bombTimer);
+        if (currentStage === 7 && confettiRunning) confetti.stop();
+        if (stageId !== 7) confetti.stop();
+        if (stageId === 4 || stageId === 7) hearts.start(); else hearts.stop();
+
+        stages.forEach(s => s.classList.remove('active'));
+        document.getElementById(`stage${stageId}`).classList.add('active');
+        currentStage = stageId;
+
+        document.querySelectorAll('.prev-btn').forEach(btn => { btn.disabled = (stageId === 1); });
+
+        if (stageId === 3) initGame();
+        if (stageId === 4) buildStory();
+        if (stageId === 5) initLetter();
+        if (stageId === 6) resetCake();
+        if (stageId === 7) { confetti.start(); for (let i=0; i<60; i++) confetti.particles.push(confetti.createParticle()); }
+      }
+
+      document.getElementById('openGiftBtn').addEventListener('click', () => {
+        goToStage(2);
+        if (!musicPlaying) { bgMusic.play().catch(e=>console.log('autoplay blocked')); musicPlaying = true; musicToggle.textContent = '🔊'; }
+      });
+
+      musicToggle.addEventListener('click', () => {
+        if (bgMusic.paused) { bgMusic.play(); musicToggle.textContent = '🔊'; musicPlaying = true; }
+        else { bgMusic.pause(); musicToggle.textContent = '🔈'; musicPlaying = false; }
+      });
+
+      document.querySelectorAll('[data-next]').forEach(btn => btn.addEventListener('click', (e) => { const n = e.target.dataset.next; if (n) goToStage(parseInt(n)); }));
+      document.querySelectorAll('[data-prev]').forEach(btn => btn.addEventListener('click', (e) => { const p = e.target.dataset.prev; if (p) goToStage(parseInt(p)); }));
+
+      restartBtn.addEventListener('click', () => {
+        gameCards = []; flippedCards = []; matchedPairs = 0; blownCount = 0; currentPara = 0;
+        if (bombTimer) clearTimeout(bombTimer);
+        confetti.stop(); hearts.stop();
+        candles.forEach(c => { c.dataset.blown = 'false'; c.style.opacity = '1'; c.style.filter = 'none'; });
+        if (gameProgressSpan) gameProgressSpan.innerText = 'Matched 0/4';
+        bombMessageDiv.innerHTML = '';
+        goToStage(1);
+      });
+
+      // ========== LOAD JSON ==========
+      async function loadContent() {
+        try {
+          const res = await fetch('data/content.json');
+          const data = await res.json();
+          storyCaptions = data.story || ['Memory 1','Memory 2','Memory 3','Memory 4'];
+          letterParagraphs = data.letter || ["Happy birthday!","You make the world brighter.","Every moment magic.","Keep shining.","With love 💖"];
+        } catch (e) {
+          storyCaptions = ['Our first meeting','Laughing together','Sunny day','Sweet memories'];
+          letterParagraphs = ["Happy birthday!","You make the world brighter.","Every moment magic.","Keep shining.","With love 💖"];
+        }
+      }
+
+      // ========== STAGE 3 GAME ==========
+      function initGame() {
+        flippedCards = []; matchedPairs = 0; lockBoard = false; bombMessageDiv.innerHTML = '';
+        gameNextBtn.style.display = 'none';
+        updateGameProgress();
+        let deck = [];
+        for (let i=1; i<=4; i++) { deck.push({ pairId:i, src:`assets/photos/user/photo${i}.jpg` }); deck.push({ pairId:i, src:`assets/photos/user/photo${i}.jpg` }); }
+        deck.push({ type:'bomb', src:'assets/bomb.png' });
+        deck = shuffleArray(deck);
+        gameCards = deck;
+        renderGameBoard();
+      }
+
+      function shuffleArray(arr) { for (let i=arr.length-1; i>0; i--) { const j = Math.floor(Math.random()*(i+1)); [arr[i],arr[j]] = [arr[j],arr[i]]; } return arr; }
+
+      function renderGameBoard() {
+        gameGrid.innerHTML = '';
+        gameCards.forEach((card, idx) => {
+          const cardDiv = document.createElement('div'); cardDiv.className = 'card'; cardDiv.dataset.index = idx;
+          const back = document.createElement('div'); back.className = 'back'; back.textContent = '❓';
+          const front = document.createElement('div'); front.className = 'front';
+          const img = document.createElement('img'); img.src = card.src; img.alt = card.type||'memory';
+          img.onerror = () => { front.innerHTML = '<div class="placeholder">📸</div>'; };
+          front.appendChild(img);
+          cardDiv.appendChild(back); cardDiv.appendChild(front);
+          cardDiv.addEventListener('click', () => handleCardClick(idx));
+          gameGrid.appendChild(cardDiv);
+        });
+      }
+
+      function handleCardClick(idx) {
+        if (lockBoard) return;
+        const cardDiv = document.querySelector(`.card[data-index="${idx}"]`);
+        if (cardDiv.classList.contains('flipped') || cardDiv.classList.contains('matched')) return;
+
+        if (gameCards[idx].type === 'bomb') {
+          lockBoard = true;
+          bombMessageDiv.innerHTML = '💣💥 BOOM! Reshuffling in a moment...';
+          gameGrid.classList.add('shake','bomb-flash');
+          setTimeout(() => gameGrid.classList.remove('shake','bomb-flash'), 400);
+
+          if (bombTimer) clearTimeout(bombTimer);
+          bombTimer = setTimeout(() => {
+            const newDeck = shuffleArray([...gameCards]);
+            gameCards = newDeck;
+            flippedCards = []; matchedPairs = 0; lockBoard = false;
+            renderGameBoard();
+            updateGameProgress();
+            bombMessageDiv.innerHTML = '🔄 Board reshuffled!';
+            setTimeout(() => bombMessageDiv.innerHTML = '', 800);
+            bombTimer = null;
+          }, 1000);
+          return;
+        }
+
+        cardDiv.classList.add('flipped');
+        flippedCards.push(idx);
+        if (flippedCards.length === 2) checkMatch();
+      }
+
+      function checkMatch() {
+        lockBoard = true;
+        const [i1,i2] = flippedCards;
+        const c1 = gameCards[i1], c2 = gameCards[i2];
+        if (c1.pairId === c2.pairId) {
+          matchedPairs++;
+          document.querySelector(`.card[data-index="${i1}"]`).classList.add('matched');
+          document.querySelector(`.card[data-index="${i2}"]`).classList.add('matched');
+          flippedCards = []; lockBoard = false;
+          updateGameProgress();
+          if (matchedPairs === totalPairs) {
+            gameNextBtn.style.display = 'inline-block';
+            confetti.burst(30, 0.5, 0.5, 3000);
+          }
+        } else {
+          setTimeout(() => {
+            const el1 = document.querySelector(`.card[data-index="${i1}"]`), el2 = document.querySelector(`.card[data-index="${i2}"]`);
+            if (el1 && !el1.classList.contains('matched')) el1.classList.remove('flipped');
+            if (el2 && !el2.classList.contains('matched')) el2.classList.remove('flipped');
+            flippedCards = []; lockBoard = false;
+          }, 800);
+        }
+      }
+      function updateGameProgress() { if (gameProgressSpan) gameProgressSpan.innerText = `Matched ${matchedPairs}/${totalPairs}`; }
+
+      // ========== STAGE 4 STORY ==========
+      function buildStory() {
+        storyContainer.innerHTML = '';
+        for (let i=0; i<4; i++) {
+          const photoNum = i+5;
+          const item = document.createElement('div'); item.className = `story-item ${i%2===1?'reverse':''}`;
+          item.style.animationDelay = `${i*0.15}s`;
+          const img = document.createElement('img'); img.src = `assets/photos/user/photo${photoNum}.jpg`; img.alt='memory';
+          img.onerror = () => { img.outerHTML = '<div class="placeholder">📸</div>'; };
+          const caption = document.createElement('div'); caption.className = 'story-caption'; caption.textContent = storyCaptions[i]||'Happy memory';
+          item.appendChild(img); item.appendChild(caption); storyContainer.appendChild(item);
+        }
+      }
+
+      // ========== STAGE 5 LETTER ==========
+      function initLetter() {
+        if (typingTimeout) clearTimeout(typingTimeout);
+        currentPara = 0; updateParaCounter(); typeParagraph(letterParagraphs[0]);
+      }
+      function typeParagraph(text) {
+        if (typingTimeout) clearTimeout(typingTimeout);
+        typewriterEl.innerHTML = ''; typewriterEl.classList.add('typing');
+        let i = 0;
+        function type() { if (i < text.length) { typewriterEl.innerHTML += text.charAt(i); i++; typingTimeout = setTimeout(type, 40); } else { typewriterEl.classList.remove('typing'); } }
+        type();
+      }
+      typewriterEl.addEventListener('click', function() {
+        if (typingTimeout) { clearTimeout(typingTimeout); typingTimeout = null; }
+        typewriterEl.classList.remove('typing');
+        typewriterEl.innerHTML = letterParagraphs[currentPara];
+      });
+      prevParaBtn.addEventListener('click', () => { if (currentPara > 0) { currentPara--; typeParagraph(letterParagraphs[currentPara]); updateParaCounter(); } });
+      nextParaBtn.addEventListener('click', () => { if (currentPara < letterParagraphs.length-1) { currentPara++; typeParagraph(letterParagraphs[currentPara]); updateParaCounter(); } });
+      function updateParaCounter() { paraCounter.textContent = `${currentPara+1}/${letterParagraphs.length}`; }
+
+      // ========== STAGE 6 CAKE ==========
+      function resetCake() {
+        candles.forEach(c => { c.dataset.blown = 'false'; c.style.opacity = '1'; c.style.filter = 'none'; });
+        blownCount = 0; cakeNextBtn.style.display = 'none'; candleMessageDiv.innerHTML = '';
+      }
+      candles.forEach(candle => {
+        candle.addEventListener('click', function() {
+          if (this.dataset.blown === 'false') {
+            this.dataset.blown = 'true'; this.style.opacity = '0.3'; this.style.filter = 'grayscale(1)';
+            blownCount++;
+            candleMessageDiv.innerHTML = '💨💨'; setTimeout(() => candleMessageDiv.innerHTML = '', 600);
+            if (blownCount === candles.length) {
+              cakeNextBtn.style.display = 'inline-block';
+              confetti.burst(40, 0.5, 0.7, 3000);
+              candleMessageDiv.innerHTML = '✨✨✨'; setTimeout(() => candleMessageDiv.innerHTML = '', 800);
+            }
+          }
+        });
+      });
+
+      // ========== INIT ==========
+      window.onload = async () => {
+        confetti.init(); hearts.init();
+        await loadContent();
+        goToStage(1);
+      };
+    })();
+  </script>
+</body>
+</html>
